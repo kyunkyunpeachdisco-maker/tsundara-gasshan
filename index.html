@@ -3852,8 +3852,8 @@ function showLobby(view, msg) {
   const body = $('lobbyBody'), btns = $('lobbyBtns');
   if (view === 'entry') {
     const code = new URLSearchParams(location.search).get('room') || '';
-    body.innerHTML = `<label class="lb-row">なまえ<input id="syncName" maxlength="8" placeholder="8文字まで"></label>
-      <p class="lb-note">部屋を作る人（ホスト）は、次の画面で選んだモード・難易度・問題数で遊びます。最大${SYNC_MAX}人。</p>
+    body.innerHTML = `<label class="lb-row">なまえ<input id="syncName" maxlength="8" placeholder="8文字まで（空欄なら「名無し」）"></label>
+      <p class="lb-note">部屋を作る人（ホスト）は、次の画面で選ぶモード・難易度・問題数で遊びます。最大${SYNC_MAX}人。</p>
       <label class="lb-row">部屋番号<input id="syncCode" maxlength="4" placeholder="例: AB3K" style="text-transform:uppercase"></label>
       ${msg ? `<p class="lb-err">${esc(msg)}</p>` : ''}`;
     $('syncName').value = load('sync-name', '');
@@ -3876,7 +3876,7 @@ function renderRoom() {
     const url = `${location.origin}${location.pathname}?room=${S.code}`;
     body.innerHTML = `<div class="lb-code">部屋番号 <b>${S.code}</b></div><div id="lbQR" class="lb-qr"></div>
       <p><button id="lbInvite" style="font-family:'DotGothic16',monospace;font-size:15px;padding:4px 12px;border:2px solid #08080c;color:#fff;background:#2c5cd8">招待リンクを送る</button> <span class="lb-note" id="lbInvNote"></span></p>
-      <p class="lb-note">招待リンクを送るか、スマホのカメラでQRコードを読むか、部屋番号を入れて参加。参加にはホストの許可が要ります</p>
+      <p class="lb-note">参加する人は、招待リンクを開くか、QRコードをスマホのカメラで読むか、部屋番号を入れて入ります。参加にはホストの許可が要ります</p>
       <p class="lb-set">${esc(syncSettingsLabel(readSettings()))}</p>
       <ul class="lb-players">${list}</ul>
       ${S.pending.length ? `<div class="lb-pend-head">参加の申し込み</div><ul class="lb-pending">${S.pending.map((x, i) =>
@@ -4419,7 +4419,7 @@ function syncAgain() {
 }
 
 // ---------- 起動 ----------
-const APP_VERSION = 'v1.0.35';
+const APP_VERSION = 'v1.0.36';
 function initLegend() {
   const items = [['K', false, '玉・王'], ['R', false, '飛車'], ['R', true, '龍'], ['B', false, '角'], ['B', true, '馬'], ['G', false, '金'], ['S', false, '銀'], ['N', false, '桂'], ['L', false, '香'], ['P', false, '歩'], ['P', true, 'と']];
   $('legend').innerHTML = items.map(([t, p, name]) => `<div>${pieceHTML({t, p, s: 0})}${name}</div>`).join('');
