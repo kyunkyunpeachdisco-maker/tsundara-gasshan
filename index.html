@@ -259,6 +259,23 @@ canvas.px,.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .logo-sub{color:var(--px-white);letter-spacing:.4em}
 .press{color:var(--gold)}
 
+/* タイトルの絵とロゴ（#41）。スマホは上、広い画面は左に大きく */
+.kv-wrap{position:relative;flex:none;width:100%}
+#kv{width:min(100%,calc((100dvh - 425px) * 1.4),640px);min-width:min(100%,220px);aspect-ratio:360/256;margin:0 auto}
+#kv{position:relative}
+#kv canvas{display:block;width:100%;height:100%;position:relative}
+/* 腕の続き：絵の上の端から、画面の上の端まで */
+#kv::before{content:"";position:absolute;left:41.667%;width:16.667%;bottom:calc(100% - 1px);height:100vh;background:linear-gradient(90deg,#08080c 10%,#8c1424 10% 20%,#ff7484 20% 30%,#d8283c 30% 80%,#8c1424 80% 90%,#08080c 90%)}
+.kv-wrap .app-ver{position:absolute;right:0;bottom:-12px}
+#shareBtn{display:block;text-align:center;text-decoration:none}
+.ttl-main{width:100%;display:flex;flex-direction:column;align-items:center;gap:16px}
+@media (min-width:900px) and (min-height:560px){
+  #title{flex-direction:row;justify-content:center;gap:40px;padding:20px 40px}
+  .kv-wrap{width:auto;flex:0 1 auto}
+  #kv{width:min(60vw,calc((100dvh - 90px) * 1.4),1080px)}
+  .ttl-main{width:360px;flex:none}
+}
+
 /* ボタン：べた塗り＋内側の明るい辺・暗い辺（ドットの立体感） */
 .arc-btn,.pad-btns button{border:3px solid var(--px-black)!important;border-radius:0!important;background:var(--base)!important;
   box-shadow:inset -5px -5px 0 var(--dark),inset 5px 5px 0 var(--hi),4px 4px 0 var(--px-black)!important;text-shadow:2px 2px 0 var(--px-black)!important;letter-spacing:.06em}
@@ -405,7 +422,8 @@ select,.opt-row select,#setBody select,.call-row select,.call-row input{border-r
 <body>
 <div id="app">
   <section id="title">
-    <div class="logo-wrap plate"><div class="logo goldtext">詰んだら<br>ガッシャン</div><div class="logo-sub">早押し詰将棋</div><div class="app-ver" id="appVer"></div></div>
+    <div class="kv-wrap"><div id="kv" role="img" aria-label="詰んだらガッシャン 早押し詰将棋"></div><div class="app-ver" id="appVer"></div></div>
+    <div class="ttl-main">
     <div class="press blink">― 遊ぶ人数を選んでください ―</div>
     <div class="menu">
       <button class="arc-btn c1" data-setup="solo">ひとりで対局</button>
@@ -415,6 +433,7 @@ select,.opt-row select,#setBody select,.call-row select,.call-row input{border-r
     <div class="menu sub-menu">
       <button class="arc-btn c2" id="howtoBtn">遊び方</button>
       <button class="arc-btn c2" id="recordsBtn">記録</button>
+    </div>
     </div>
   </section>
 
@@ -589,6 +608,7 @@ select,.opt-row select,#setBody select,.call-row select,.call-row input{border-r
     <div id="resultBody" class="plate"></div>
     <div class="menu">
       <button class="arc-btn c1" id="againBtn">もう一度</button>
+      <a class="arc-btn c3" id="shareBtn" target="_blank" rel="noopener">Xで共有する</a>
       <button class="arc-btn c2" id="toTitleBtn">タイトルへ</button>
     </div>
   </section>
@@ -1613,7 +1633,7 @@ function startGame(mode) {
   if (G.format === 'attack') G.format = 'quiz';
   if (G.attack) { G.total = Infinity; G.limit = 0; G.attackPieces = PIECE_MODE; G.clock = ATTACK.start * attackFactor(); G.miss = 0; G.endReason = null; G.missedList = []; }
   buildPads();
-  G.q = 0; G.scores = [0, 0]; G.times = [[], []]; G.rest = [0, 0]; G.streak = [0, 0]; G.noneStreak = 0;
+  G.q = 0; G.scores = [0, 0]; G.times = [[], []]; G.rest = [0, 0]; G.streak = [0, 0]; G.maxStreak = 0; G.noneStreak = 0;
   setPlan();
   showScreen('game');
   $('pad1').classList.toggle('hidden', mode !== 'duo');
@@ -1938,7 +1958,7 @@ async function finishRound(win, missed) {
   const pos = G.pos;
   if (win) {
     const rank = G.format === 'live' ? rankOf(win.rt / Math.min(8, Math.max(1, pos.level)), 'intro', G.pieces) : rankOf(win.rt, G.level, G.pieces);
-    G.streak[win.player]++;
+    G.streak[win.player]++; G.maxStreak = Math.max(G.maxStreak || 0, G.streak[win.player]);
     const bonus = streakBonus(G.streak[win.player]), bonusText = bonus ? `　${G.streak[win.player]}連続！ +${bonus}` : '';
     const noneBonus = pos.answer === 'none' ? NONE_BONUS : 0;
     G.scores[win.player] += rank + bonus + noneBonus;
@@ -2019,6 +2039,11 @@ function updateTitleHigh() {
   const list = loadHighs()[highKey(fmt, lv, total, pc)] || [];
   $('highRecord').innerHTML = `ハイスコア（${highLabel(fmt, lv, total, pc)}）　` + (list.length ? `<b>${list[0].score}点</b>` : 'まだ記録なし');
 }
+// 結果の「Xで共有する」（#41）：投稿の文を作って、ボタンのリンクに入れる。ほかの人の名前は入れない
+function setShare(line, note) {
+  const text = `【詰んだらガッシャン】${line}${note ? '\n' + note : ''}\n#詰んだらガッシャン\n`;
+  $('shareBtn').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://kyunkyunpeachdisco-maker.github.io/tsundara-gasshan/');
+}
 function showResult() {
   $('game').classList.add('hidden'); $('result').classList.remove('hidden');
   const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length / 1000).toFixed(2) + '秒' : '—';
@@ -2058,6 +2083,12 @@ function showResult() {
     const rec = load(key, null);
     if (rec == null || b < rec) { save(key, b); html += `<br><b style="color:#ffe27a">最速記録更新！ ${(b / 1000).toFixed(2)}秒</b>`; }
     else html += `<br>今回の最速 ${(b / 1000).toFixed(2)}秒`;
+  }
+  if (G.mode === 'duo') setShare(`ふたりで対局して、${G.scores[0]}点 対 ${G.scores[1]}点！`);
+  else {
+    const n = G.times[0].length, hi = html.includes('ハイスコア更新！'), st = G.maxStreak >= 2 ? `・最高${G.maxStreak}連続` : '';
+    setShare(`${G.mixed ? '詰め将棋' : highLabel(G.attack ? 'attack' : G.format, G.level, G.total, G.attack ? G.attackPieces : undefined)}で${G.scores[0]}点！（${n}問正解${st}）`,
+      !n ? '1問も見抜けなかった…' : !G.attack && n === G.total ? '全問正解！ 盤を全部ぶっ壊した！' : hi ? 'ハイスコア更新！' : '');
   }
   $('resultBody').innerHTML = html;
   $('resultBody').querySelectorAll('.miss-btn').forEach(b => b.addEventListener('click', () => { sfx('tap'); reviewMissed(G.missedList[+b.dataset.i]); }));
@@ -2415,6 +2446,82 @@ function spriteAt(name, x, y, size, {rot = 0, flip = false} = {}) {
   fxLayer.appendChild(e);
   return e;
 }
+
+// ---------- タイトルの絵とロゴ（#41） ----------
+// 小さい canvas にドット絵で描いて、拡大して見せる。icons/ogp.png も同じ絵（drawKV(400, 210) を3倍にしたもの）
+function kvLayer(w, h, fn) {   // ふちのぼけ（半透明のドット）を無くした1枚を作る
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', {willReadFrequently: true}); fn(x);
+  const im = x.getImageData(0, 0, w, h); for (let i = 3; i < im.data.length; i += 4) im.data[i] = im.data[i] > 110 ? 255 : 0;
+  x.putImageData(im, 0, 0); return c;
+}
+function drawKV(w, h, o) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'), put = fn => g.drawImage(kvLayer(w, h, fn), 0, 0), {cx, cy} = o, k = o.k || 1;
+  const path = (x, pts) => { x.beginPath(); pts.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a, b)); };
+  const poly = (pts, fill, line, lw = 2) => put(x => { path(x, pts); x.closePath(); if (line) { x.strokeStyle = line; x.lineWidth = lw * 2; x.lineJoin = 'miter'; x.stroke(); } x.fillStyle = fill; x.fill(); });
+  const lines = (list, color, lw) => put(x => { x.strokeStyle = color; x.lineWidth = lw; list.forEach(p => { path(x, p); x.stroke(); }); });
+  const P = (dx, dy) => [cx + dx * k, cy + dy * k];
+  // 衝撃の光：とがった星を3枚重ねる
+  const star = (r0, r1, n, seed) => Array.from({length: n * 2}, (_, i) => { const a = i / (n * 2) * Math.PI * 2 + seed, r = i % 2 ? r0 : r1 * (1 + .22 * Math.sin(i * 7.3 + seed)); return P(Math.cos(a) * r * 1.25, Math.sin(a) * r * .86 + 2); });
+  poly(star(64, 104, 15, .2), '#b81c30', '#08080c'); poly(star(54, 84, 15, .2), '#f8a028'); poly(star(42, 64, 15, .2), '#f8e070');
+  // 盤：真ん中で割れて、左右が V の字に落ちこむ
+  const L = [P(-84, -22), P(-5, -2), P(-9, 76), P(-126, 48)], R = [P(84, -22), P(5, -2), P(9, 76), P(126, 48)], t = 15 * k;
+  const jag = (q, s) => { const n = 7, out = [q[0]]; for (let i = 0; i <= n; i++) { const f = i / n; out.push([q[1][0] + (q[2][0] - q[1][0]) * f + (i % 2 ? s * 5 : -s * 3) * k, q[1][1] + (q[2][1] - q[1][1]) * f]); } out.push(q[2], q[3]); return out; };
+  for (const [q, s] of [[L, 1], [R, -1]]) {
+    poly([q[3], q[2], [q[2][0], q[2][1] + t], [q[3][0], q[3][1] + t]], '#8c5020', '#08080c');
+    lines([.3, .65].map(f => [[q[3][0], q[3][1] + t * f], [q[2][0], q[2][1] + t * f]]), '#6a3810', 1);
+    poly(jag(q, s), '#e8b050', '#08080c');
+    const at = (u, v) => { const a = [q[0][0] + (q[1][0] - q[0][0]) * u, q[0][1] + (q[1][1] - q[0][1]) * u], b = [q[3][0] + (q[2][0] - q[3][0]) * u, q[3][1] + (q[2][1] - q[3][1]) * u]; return [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v]; };
+    lines([...[1, 2, 3, 4].map(i => [at(i / 4.5, .02), at(i / 4.5, .98)]), ...[1, 2, 3, 4, 5, 6, 7, 8].map(i => [at(.01, i / 9), at(.95, i / 9)])], '#8c5020', 1);
+    lines([[at(.01, .01), at(.97, .01)]], '#f8d890', 2);
+    // ひび
+    const m = s > 0 ? 1 : -1, crack = [[0, 4], [-20, 2], [-30, 12], [-52, 10], [-66, 20]], crack2 = [[-4, 20], [-18, 30], [-26, 46], [-46, 52]];
+    const cr = [crack, crack2].map(c => c.map(([a, b]) => P(a * m, b)));
+    lines(cr, '#08080c', 4); lines(cr, '#fff08c', 1.5);
+  }
+  // 飛び散る木のかけら
+  for (const [dx, dy, r] of [[-58, -34, .5], [54, -40, 1.2], [-96, 8, 2], [100, 2, .2], [-30, -58, 1], [34, -62, 2.2], [-112, 72, .7], [116, 76, 1.5]]) { const [x, y] = P(dx, dy), a = 6 * k; poly([0, 2.2, 4].map(d => [x + Math.cos(r + d) * a, y + Math.sin(r + d) * a * .7]), '#c88838', '#08080c', 1); }
+  // 駒
+  const koma = (ch, dx, dy, s, rot, edge, face, ink = '#08080c') => {
+    const [x0, y0] = P(dx, dy); s *= k;
+    const on = (x, fn) => { x.save(); x.translate(x0, y0); x.rotate(rot); fn(x); x.restore(); };
+    const sh = x => path(x, [[0, -s * .56], [s * .34, -s * .4], [s * .46, s * .52], [-s * .46, s * .52], [-s * .34, -s * .4]]);
+    put(x => on(x, () => { sh(x); x.closePath(); x.lineJoin = 'miter'; x.strokeStyle = '#08080c'; x.lineWidth = s * .12 + 5; x.stroke(); }));
+    put(x => on(x, () => { sh(x); x.closePath(); x.strokeStyle = edge; x.lineWidth = s * .12; x.stroke(); x.fillStyle = edge; x.fill(); }));
+    put(x => on(x, () => { x.scale(.9, .9); sh(x); x.closePath(); x.fillStyle = face; x.fill(); }));
+    put(x => on(x, () => { x.fillStyle = ink; x.font = `${Math.round(s * .62)}px DotGothic16, monospace`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 0, s * .08); }));
+  };
+  const BL = '#2c5cd8', RD = '#d8283c';
+  (o.koma || []).forEach(a => koma(a[0], a[1], a[2], a[3], a[4], a[5] ? RD : BL, a[6], a[7]));
+  // 拳：ゲームの中の拳と同じドット絵を逆さにして、腕を画面の上まで伸ばす
+  const f = spriteCanvas('fist'), d = Math.round(6 * k), fx = Math.round(cx - 8 * d), fy = Math.round(cy + 12 * k - 15 * d);
+  g.imageSmoothingEnabled = false;
+  g.fillStyle = '#08080c'; g.fillRect(fx + 3 * d, 0, 10 * d, fy + 2 * d); g.fillStyle = '#8c1424'; g.fillRect(fx + 4 * d, 0, 8 * d, fy + 2 * d); g.fillStyle = '#d8283c'; g.fillRect(fx + 5 * d, 0, 6 * d, fy + 2 * d); g.fillStyle = '#ff7484'; g.fillRect(fx + 5 * d, 0, d, fy + 2 * d);
+  g.save(); g.translate(fx + 8 * d, fy + 8 * d); g.rotate(Math.PI); g.drawImage(f, -8 * d, -8 * d, 16 * d, 16 * d); g.restore();
+  g.fillStyle = '#f8f8f0'; for (const [x, y, l] of [[-52, -96, 30], [-44, -104, 46], [40, -104, 40], [-98, -100, 18], [92, -98, 20]]) { const [a, b] = P(x, y); g.fillRect(Math.round(a), Math.round(b), 2, Math.round(l * k)); }
+  // ロゴ：厚みのある金文字。ひびで左右にずれる
+  const logo = kvLayer(w, h, x => { x.fillStyle = '#000'; x.font = `${o.fs}px DotGothic16, monospace`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    o.logo.forEach(([txt, lx, ly]) => [...txt].forEach((ch, i, a) => x.fillText(ch, lx + (i - (a.length - 1) / 2) * o.fs * 1.0, ly + [-2, 2, -1, 3, -2][i % 5]))); });
+  const tint = fill => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(logo, 0, 0); x.globalCompositeOperation = 'source-in'; fill(x); return c; };
+  const flat = col => tint(x => { x.fillStyle = col; x.fillRect(0, 0, w, h); });
+  const blk = flat('#08080c'), dk = flat('#6a0c1c'), rd = flat('#c81c34'), wh = flat('#fffbe0'), th = o.thick;
+  const bands = document.createElement('canvas'); bands.width = w; bands.height = h;
+  { const x = bands.getContext('2d'); o.logo.forEach(([, , ly]) => { const top = ly - o.fs / 2; [['#fff4a8', 0, .34], ['#f8d040', .34, .6], ['#f0a020', .6, .8], ['#d87810', .8, 1.2]].forEach(([c, a, b]) => { x.fillStyle = c; x.fillRect(0, Math.round(top + o.fs * a) - (a ? 0 : 6), w, Math.ceil(o.fs * (b - a)) + 6); }); }); }
+  const face = tint(x => x.drawImage(bands, 0, 0));
+  const full = document.createElement('canvas'); full.width = w; full.height = h; const F = full.getContext('2d');
+  for (let i = 0; i <= th; i++) for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (Math.abs(a) + Math.abs(b) <= 4) F.drawImage(blk, i + a, i + b);
+  for (let i = th; i >= 1; i--) F.drawImage(i > th / 2 ? dk : rd, i, i);
+  F.drawImage(wh, -1, -1); F.drawImage(face, 0, 0);
+  const z = o.crack, side = (s, dx, dy) => { g.save(); path(g, [[s < 0 ? 0 : w, 0], ...z.map(([a, b]) => [a, b]), [s < 0 ? 0 : w, h]]); g.closePath(); g.clip(); g.drawImage(full, dx, dy); g.restore(); };
+  side(-1, 0, 0); side(1, 3, 4);
+  if (o.sub) { const s = kvLayer(w, h, x => { x.font = `${o.sub[3]}px DotGothic16, monospace`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#f8f8f0'; if ('letterSpacing' in x) x.letterSpacing = o.sub[4] || '0px'; x.fillText(o.sub[0], o.sub[1], o.sub[2]); });
+    const bk = document.createElement('canvas'); bk.width = w; bk.height = h; const x = bk.getContext('2d'); x.drawImage(s, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#08080c'; x.fillRect(0, 0, w, h);
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) g.drawImage(bk, a, b); g.drawImage(s, 0, 0); }
+  return cv;
+}
+const KV_KOMA = [['歩', -120, -18, 26, -.5, 0, '#f0e0b8'], ['桂', -80, -62, 24, .6, 1, '#c8d0e0'], ['飛', 98, -52, 32, .45, 0, '#f8e070'], ['銀', 128, -8, 25, .9, 1, '#c8d0e0'], ['王', -126, -74, 38, -.3, 0, '#fff4c0'], ['角', 58, -82, 24, -.4, 1, '#f8e070'], ['金', 136, -80, 26, -.2, 0, '#f8c838'], ['歩', -70, 70, 22, .3, 1, '#f0e0b8'], ['香', 92, 66, 22, -.35, 0, '#9ce0f0']];
+const KV_TITLE = () => drawKV(360, 256, {cx: 180, cy: 104, k: 1, koma: KV_KOMA, fs: 48, thick: 6, logo: [['詰んだら', 178, 158], ['ガッシャン', 178, 208]], crack: [[196, 120], [186, 150], [204, 176], [190, 196], [206, 222], [196, 250]], sub: ['早押し詰将棋', 182, 247, 12, '4px']});
 
 // ---------- 破壊ランク ----------
 // ランク1：リセット（駒を手で薙ぎ払う）
@@ -4388,6 +4495,7 @@ function showSyncResult(d) {
   $('resultTitle').textContent = `${order[0].p.name} の勝利`;
   $('resultBody').innerHTML = '<table class="high-table">' + order.map((o, k) =>
     `<tr class="${o.i === S.me ? 'me' : ''}"><td>${k + 1}位</td><td><span class="pidx" style="background:${PLAYER_COLORS[o.i]}">${o.i + 1}</span>${esc(o.p.name)}</td><td>${o.s}点</td></tr>`).join('') + '</table>';
+  { const me = d.scores[S.me] ?? 0; setShare(`みんなで対局（${S.players.length}人）で${1 + d.scores.filter(x => x > me).length}位！（${me}点）`); }
   $('againBtn').textContent = S.host ? '同じメンバーでもう一度' : 'ロビーに戻る';
 }
 // 対局の途中でやめて、同じメンバーのままロビーに戻る（ホストが設定の画面から。タイトルに戻ると部屋が閉じてしまうため）
@@ -4419,7 +4527,7 @@ function syncAgain() {
 }
 
 // ---------- 起動 ----------
-const APP_VERSION = 'v1.0.36';
+const APP_VERSION = 'v1.0.37';
 function initLegend() {
   const items = [['K', false, '玉・王'], ['R', false, '飛車'], ['R', true, '龍'], ['B', false, '角'], ['B', true, '馬'], ['G', false, '金'], ['S', false, '銀'], ['N', false, '桂'], ['L', false, '香'], ['P', false, '歩'], ['P', true, 'と']];
   $('legend').innerHTML = items.map(([t, p, name]) => `<div>${pieceHTML({t, p, s: 0})}${name}</div>`).join('');
@@ -4516,6 +4624,8 @@ document.addEventListener('pointerdown', () => { synth.unlock(); BGM.start(); },
 if (new URLSearchParams(location.search).get('room')) setTimeout(() => showLobby('entry'), 0);
 initLabels();
 initLegend();
+// 字（DotGothic16）が届いてから描く。届かないときも、2秒待ったら手元の字で描く
+Promise.race([document.fonts && document.fonts.load ? document.fonts.load('48px DotGothic16', '詰んだらガッシャン早押し将棋歩桂飛銀王角金香') : null, new Promise(r => setTimeout(r, 2000))]).catch(() => {}).then(() => { const c = KV_TITLE(); c.className = 'px'; $('kv').appendChild(c); });
 $('appVer').textContent = APP_VERSION.startsWith('__') ? '開発版' : APP_VERSION;
 initCalls();
 initRec();
