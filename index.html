@@ -2500,28 +2500,21 @@ function drawKV(w, h, o) {
   g.fillStyle = '#08080c'; g.fillRect(fx + 3 * d, 0, 10 * d, fy + 2 * d); g.fillStyle = '#8c1424'; g.fillRect(fx + 4 * d, 0, 8 * d, fy + 2 * d); g.fillStyle = '#d8283c'; g.fillRect(fx + 5 * d, 0, 6 * d, fy + 2 * d); g.fillStyle = '#ff7484'; g.fillRect(fx + 5 * d, 0, d, fy + 2 * d);
   g.save(); g.translate(fx + 8 * d, fy + 8 * d); g.rotate(Math.PI); g.drawImage(f, -8 * d, -8 * d, 16 * d, 16 * d); g.restore();
   g.fillStyle = '#f8f8f0'; for (const [x, y, l] of [[-52, -96, 30], [-44, -104, 46], [40, -104, 40], [-98, -100, 18], [92, -98, 20]]) { const [a, b] = P(x, y); g.fillRect(Math.round(a), Math.round(b), 2, Math.round(l * k)); }
-  // ロゴ：厚みのある金文字。ひびで左右にずれる
+  // ロゴ：黄色のドット文字に、黒いふちと赤い影（v1.0.36 までのタイトルの字と同じ形。#67）
   const logo = kvLayer(w, h, x => { x.fillStyle = '#000'; x.font = `${o.fs}px DotGothic16, monospace`; x.textAlign = 'center'; x.textBaseline = 'middle';
-    o.logo.forEach(([txt, lx, ly]) => [...txt].forEach((ch, i, a) => x.fillText(ch, lx + (i - (a.length - 1) / 2) * o.fs * 1.0, ly + [-2, 2, -1, 3, -2][i % 5]))); });
-  const tint = fill => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(logo, 0, 0); x.globalCompositeOperation = 'source-in'; fill(x); return c; };
-  const flat = col => tint(x => { x.fillStyle = col; x.fillRect(0, 0, w, h); });
-  const blk = flat('#08080c'), dk = flat('#6a0c1c'), rd = flat('#c81c34'), wh = flat('#fffbe0'), th = o.thick;
-  const bands = document.createElement('canvas'); bands.width = w; bands.height = h;
-  { const x = bands.getContext('2d'); o.logo.forEach(([, , ly]) => { const top = ly - o.fs / 2; [['#fff4a8', 0, .34], ['#f8d040', .34, .6], ['#f0a020', .6, .8], ['#d87810', .8, 1.2]].forEach(([c, a, b]) => { x.fillStyle = c; x.fillRect(0, Math.round(top + o.fs * a) - (a ? 0 : 6), w, Math.ceil(o.fs * (b - a)) + 6); }); }); }
-  const face = tint(x => x.drawImage(bands, 0, 0));
-  const full = document.createElement('canvas'); full.width = w; full.height = h; const F = full.getContext('2d');
-  for (let i = 0; i <= th; i++) for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (Math.abs(a) + Math.abs(b) <= 4) F.drawImage(blk, i + a, i + b);
-  for (let i = th; i >= 1; i--) F.drawImage(i > th / 2 ? dk : rd, i, i);
-  F.drawImage(wh, -1, -1); F.drawImage(face, 0, 0);
-  const z = o.crack, side = (s, dx, dy) => { g.save(); path(g, [[s < 0 ? 0 : w, 0], ...z.map(([a, b]) => [a, b]), [s < 0 ? 0 : w, h]]); g.closePath(); g.clip(); g.drawImage(full, dx, dy); g.restore(); };
-  side(-1, 0, 0); side(1, 3, 4);
+    o.logo.forEach(([txt, lx, ly]) => [...txt].forEach((ch, i, a) => x.fillText(ch, lx + (i - (a.length - 1) / 2) * o.fs * 1.0, ly))); });
+  const flat = col => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(logo, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, w, h); return c; };
+  const blk = flat('#08080c'), red = flat('#b81c30'), gold = flat('#f8c838'), e = o.edge || 2, sd = o.shadow || 3;
+  g.drawImage(red, sd, sd);
+  for (let a = -e; a <= e; a++) for (let b = -e; b <= e; b++) if (Math.abs(a) + Math.abs(b) <= e) g.drawImage(blk, a, b);
+  g.drawImage(gold, 0, 0);
   if (o.sub) { const s = kvLayer(w, h, x => { x.font = `${o.sub[3]}px DotGothic16, monospace`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#f8f8f0'; if ('letterSpacing' in x) x.letterSpacing = o.sub[4] || '0px'; x.fillText(o.sub[0], o.sub[1], o.sub[2]); });
     const bk = document.createElement('canvas'); bk.width = w; bk.height = h; const x = bk.getContext('2d'); x.drawImage(s, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#08080c'; x.fillRect(0, 0, w, h);
     for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) g.drawImage(bk, a, b); g.drawImage(s, 0, 0); }
   return cv;
 }
 const KV_KOMA = [['歩', -120, -18, 26, -.5, 0, '#f0e0b8'], ['桂', -80, -62, 24, .6, 1, '#c8d0e0'], ['飛', 98, -52, 32, .45, 0, '#f8e070'], ['銀', 128, -8, 25, .9, 1, '#c8d0e0'], ['王', -126, -74, 38, -.3, 0, '#fff4c0'], ['角', 58, -82, 24, -.4, 1, '#f8e070'], ['金', 136, -80, 26, -.2, 0, '#f8c838'], ['歩', -70, 70, 22, .3, 1, '#f0e0b8'], ['香', 92, 66, 22, -.35, 0, '#9ce0f0']];
-const KV_TITLE = () => drawKV(360, 256, {cx: 180, cy: 104, k: 1, koma: KV_KOMA, fs: 48, thick: 6, logo: [['詰んだら', 178, 158], ['ガッシャン', 178, 208]], crack: [[196, 120], [186, 150], [204, 176], [190, 196], [206, 222], [196, 250]], sub: ['早押し詰将棋', 182, 247, 12, '4px']});
+const KV_TITLE = () => drawKV(360, 256, {cx: 180, cy: 104, k: 1, koma: KV_KOMA, fs: 48, edge: 3, shadow: 5, logo: [['詰んだら', 178, 158], ['ガッシャン', 178, 208]], sub: ['早押し詰将棋', 182, 247, 12, '4px']});
 
 // ---------- 破壊ランク ----------
 // ランク1：リセット（駒を手で薙ぎ払う）
@@ -4527,7 +4520,7 @@ function syncAgain() {
 }
 
 // ---------- 起動 ----------
-const APP_VERSION = 'v1.0.37';
+const APP_VERSION = 'v1.0.38';
 function initLegend() {
   const items = [['K', false, '玉・王'], ['R', false, '飛車'], ['R', true, '龍'], ['B', false, '角'], ['B', true, '馬'], ['G', false, '金'], ['S', false, '銀'], ['N', false, '桂'], ['L', false, '香'], ['P', false, '歩'], ['P', true, 'と']];
   $('legend').innerHTML = items.map(([t, p, name]) => `<div>${pieceHTML({t, p, s: 0})}${name}</div>`).join('');
